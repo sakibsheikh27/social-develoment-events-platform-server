@@ -1,11 +1,12 @@
 import express from "express";
+import cors from "cors";
 import 'dotenv/config'
 import { MongoClient } from 'mongodb';
 
 const app = express();
 const port = 5000;
 
-// app.use(cors);
+app.use(cors());
 app.use(express.json());
 
 
@@ -20,12 +21,32 @@ export async function connectToMongoDB() {
   }
 }
 
-connectToMongoDB();
+const mongoclient = await connectToMongoDB();
+const db = mongoclient.db('social-events');
+const eventsCollection = db.collection('create-events');
+
 
 app.get('/', (req, res)=>{
     res.send('Hello World!!');
 });
 
+
+
+app.post('/create-events', async(req, res)=> {
+    const data =req.body;
+    const result = await eventsCollection.insertOne(data)
+    res.send(result)
+})
+
+app.get('/events', async(req, res)=>{
+    const result = await eventsCollection.find().toArray();
+    res.send(result);
+})
+
+app.get('/upcomming-events', async(req, res)=>{
+    const result = await eventsCollection.find().toArray();
+    res.send(result);
+})
 
 app.get('/test', (req, res)=>{
     res.send('Test API!!');
