@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import 'dotenv/config'
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId  } from 'mongodb';
 
 const app = express();
 const port = 5000;
@@ -50,6 +50,77 @@ app.get('/upcomming-events', async(req, res)=>{
 
 app.get('/test', (req, res)=>{
     res.send('Test API!!');
+});
+
+app.get("/my-events", async (req, res) => {
+  try {
+    const email = req.query.email;
+
+    const result = await eventsCollection
+      .find({ creatorEmail: email })
+      .sort({ date: 1 })
+      .toArray();
+
+    res.send(result);
+  } catch (error) {
+    res.status(500).send({ message: "Failed to fetch events" });
+  }
+});
+
+app.put("/events/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const updatedData = req.body;
+
+    const result = await eventsCollection.updateOne(
+      {
+        _id: new ObjectId(id),
+        creatorEmail: updatedData.creatorEmail,
+      },
+      {
+        $set: {
+          title: updatedData.title,
+          description: updatedData.description,
+          eventType: updatedData.eventType,
+          image: updatedData.image,
+          location: updatedData.location,
+          date: new Date(updatedData.date),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        message: "Event not found or you are not the owner",
+      });
+    }
+
+    res.send({ success: true, message: "Event updated successfully" });
+  } catch (error) {
+    res.status(500).send({ message: "Failed to update event" });
+  }
+});
+
+app.delete("/events/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+    const email = req.query.email;
+
+    const result = await eventsCollection.deleteOne({
+      _id: new ObjectId(id),
+      creatorEmail: email,
+    });
+
+    if (result.deletedCount === 0) {
+      return res.status(404).send({
+        message: "Event not found or you are not the owner",
+      });
+    }
+
+    res.send({ success: true, message: "Event deleted successfully" });
+  } catch (error) {
+    res.status(500).send({ message: "Failed to delete event" });
+  }
 });
 
 
