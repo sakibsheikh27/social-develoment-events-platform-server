@@ -142,6 +142,91 @@ app.get("/joined-events", async (req, res) => {
   }
 });
 
+// Get single event details
+app.get("/events/:id", async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    const event = await eventsCollection.findOne({
+      _id: new ObjectId(id),
+    });
+
+    if (!event) {
+      return res.status(404).send({
+        message: "Event not found",
+      });
+    }
+
+    res.send(event);
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({
+      message: "Failed to fetch event",
+    });
+  }
+});
+
+app.post("/join-event", async (req, res) => {
+  try {
+    const { eventId, userEmail } = req.body;
+
+    if (!eventId || !userEmail) {
+      return res.status(400).send({
+        message: "Event ID and user email are required",
+      });
+    }
+
+    // Check event exists
+    const event = await eventsCollection.findOne({
+      _id: new ObjectId(eventId),
+    });
+
+    if (!event) {
+      return res.status(404).send({
+        message: "Event not found",
+      });
+    }
+
+    // Check already joined
+    const alreadyJoined = await joinedEventsCollection.findOne({
+      eventId: eventId,
+      userEmail: userEmail,
+    });
+
+    if (alreadyJoined) {
+      return res.status(409).send({
+        message: "You have already joined this event",
+      });
+    }
+
+    // Save joined event
+    const joinedEvent = {
+      eventId: event._id.toString(),
+      title: event.title,
+      description: event.description,
+      eventType: event.eventType,
+      image: event.image,
+      location: event.location,
+      date: new Date(event.date),
+      userEmail: userEmail,
+      joinedAt: new Date(),
+    };
+
+    const result = await joinedEventsCollection.insertOne(joinedEvent);
+
+    res.status(201).send({
+      success: true,
+      message: "You joined this event successfully!",
+      insertedId: result.insertedId,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({
+      message: "Failed to join event",
+    });
+  }
+});
+
 
 app.listen(port, ()=>{
     console.log(`server is running on ${port}`);
