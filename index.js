@@ -24,6 +24,7 @@ export async function connectToMongoDB() {
 const mongoclient = await connectToMongoDB();
 const db = mongoclient.db('social-events');
 const eventsCollection = db.collection('create-events');
+const joinedEventsCollection = db.collection("joined-events");
 
 
 app.get('/', (req, res)=>{
@@ -120,6 +121,24 @@ app.delete("/events/:id", async (req, res) => {
     res.send({ success: true, message: "Event deleted successfully" });
   } catch (error) {
     res.status(500).send({ message: "Failed to delete event" });
+  }
+});
+
+app.get("/joined-events", async (req, res) => {
+  try {
+    const email = req.query.email;
+
+    const result = await joinedEventsCollection
+      .find({ userEmail: email })
+      .sort({ date: 1 })
+      .toArray();
+
+    res.send(result);
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({
+      message: "Failed to fetch joined events",
+    });
   }
 });
 
